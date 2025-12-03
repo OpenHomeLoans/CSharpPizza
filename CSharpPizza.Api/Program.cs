@@ -39,6 +39,10 @@ builder.Services.AddScoped<IToppingService, ToppingService>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IDataSeeder, DataSeeder>();
+
+// Register background logging services
+builder.Services.AddSingleton<IBackgroundLogQueue, BackgroundLogQueue>();
+builder.Services.AddHostedService<BackgroundLogProcessor>();
 builder.Services.AddScoped<ILoggingService, LoggingService>();
 
 // Configure AutoMapper

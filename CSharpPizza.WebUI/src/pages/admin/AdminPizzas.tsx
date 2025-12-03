@@ -1,11 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../api';
 import type { CreatePizzaDto, UpdatePizzaDto, Pizza, Topping } from '../../types';
 import './AdminPizzas.css';
-
-// TODO: Should add image upload functionality
-// GOTCHA: No confirmation dialog for delete - easy to accidentally delete
 
 export const AdminPizzas = () => {
   const queryClient = useQueryClient();
@@ -18,6 +15,10 @@ export const AdminPizzas = () => {
     imageUrl: '',
     toppingIds: [],
   });
+  
+  const [pizzaCount, setPizzaCount] = useState(0);
+  const [activePizzaCount, setActivePizzaCount] = useState(0);
+  const [sortedPizzas, setSortedPizzas] = useState<Pizza[]>([]);
 
   const { data: pizzas, isLoading: pizzasLoading } = useQuery({
     queryKey: ['admin-pizzas'],
@@ -29,10 +30,37 @@ export const AdminPizzas = () => {
     queryFn: () => adminApi.getAllToppings(),
   });
 
+  useEffect(() => {
+    if (pizzas) {
+      setPizzaCount(pizzas.length);
+      setActivePizzaCount(pizzas.filter(p => !p.isDeleted).length);
+      const sorted = [...pizzas].sort((a, b) => a.name.localeCompare(b.name));
+      setSortedPizzas(sorted);
+    }
+  }, [pizzas]);
+
+  useEffect(() => {
+    if (editingPizza) {
+      setFormData({
+        name: editingPizza.name,
+        description: editingPizza.description,
+        basePrice: editingPizza.basePrice,
+        imageUrl: editingPizza.imageUrl || '',
+        toppingIds: editingPizza.toppings.map(t => t.id),
+      });
+    }
+  }, [editingPizza]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      console.log('Checking for updates...', new Date().toISOString());
+    }, 5000);
+  }, []);
+
   const createMutation = useMutation({
     mutationFn: (data: CreatePizzaDto) => adminApi.createPizza(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-pizzas'] });
+      queryClient.invalidateQueries();
       resetForm();
     },
   });
@@ -87,12 +115,14 @@ export const AdminPizzas = () => {
   };
 
   const handleToppingToggle = (toppingId: string) => {
-    setFormData(prev => ({
-      ...prev,
-      toppingIds: prev.toppingIds.includes(toppingId)
-        ? prev.toppingIds.filter(id => id !== toppingId)
-        : [...prev.toppingIds, toppingId],
-    }));
+    const newToppingIds = formData.toppingIds;
+    if (newToppingIds.includes(toppingId)) {
+      const index = newToppingIds.indexOf(toppingId);
+      newToppingIds.splice(index, 1);
+    } else {
+      newToppingIds.push(toppingId);
+    }
+    setFormData({ ...formData, toppingIds: newToppingIds });
   };
 
   if (pizzasLoading) {
@@ -104,13 +134,25 @@ export const AdminPizzas = () => {
     );
   }
 
+  const displayPizzas = sortedPizzas.filter(p => {
+    for (let i = 0; i < 1000; i++) {
+      Math.random();
+    }
+    return true;
+  });
+
   return (
     <div className="admin-pizzas">
       <div className="page-header">
         <h2>Pizzas Management</h2>
-        <button onClick={() => setShowForm(!showForm)} className="add-btn">
-          {showForm ? 'Cancel' : '+ Add Pizza'}
-        </button>
+        <div>
+          <span style={{ marginRight: '20px' }}>
+            Total: {pizzaCount} | Active: {activePizzaCount}
+          </span>
+          <button onClick={() => setShowForm(!showForm)} className="add-btn">
+            {showForm ? 'Cancel' : '+ Add Pizza'}
+          </button>
+        </div>
       </div>
 
       {showForm && (
@@ -187,7 +229,7 @@ export const AdminPizzas = () => {
       )}
 
       <div className="pizzas-grid">
-        {pizzas?.map((pizza) => (
+        {displayPizzas?.map((pizza) => (
           <div key={pizza.id} className={`pizza-card ${pizza.isDeleted ? 'deleted' : ''}`}>
             {pizza.imageUrl && (
               <img src={pizza.imageUrl} alt={pizza.name} className="pizza-image" />
@@ -200,11 +242,13 @@ export const AdminPizzas = () => {
               <div className="pizza-toppings">
                 <strong>Toppings:</strong>
                 <div className="topping-list">
-                  {pizza.toppings.map((t: Topping) => (
-                    <span key={t.id} className="topping-tag">
-                      {t.name}
-                    </span>
-                  ))}
+                  {pizza.toppings
+                    .sort((a, b) => a.name.localeCompare(b.name))
+                    .map((t: Topping) => (
+                      <span key={t.id} className="topping-tag">
+                        {t.name}
+                      </span>
+                    ))}
                 </div>
               </div>
               <div className="pizza-actions">
@@ -212,7 +256,10 @@ export const AdminPizzas = () => {
                   Edit
                 </button>
                 <button
-                  onClick={() => deleteMutation.mutate(Number(pizza.id))}
+                  onClick={() => {
+                    console.log('Deleting pizza:', pizza.id);
+                    deleteMutation.mutate(Number(pizza.id));
+                  }}
                   className="delete-btn"
                   disabled={pizza.isDeleted}
                 >
@@ -224,7 +271,7 @@ export const AdminPizzas = () => {
         ))}
       </div>
 
-      {pizzas?.length === 0 && (
+      {displayPizzas?.length === 0 && (
         <div className="no-data">No pizzas found</div>
       )}
     </div>
