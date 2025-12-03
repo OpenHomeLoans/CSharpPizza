@@ -1,11 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../api';
 import type { CreateToppingDto, UpdateToppingDto, Topping } from '../../types';
 import './AdminToppings.css';
-
-// TODO: Should add bulk operations (delete multiple, update prices)
-// GOTCHA: No confirmation dialog for delete
 
 export const AdminToppings = () => {
   const queryClient = useQueryClient();
@@ -17,11 +14,60 @@ export const AdminToppings = () => {
     cost: 0,
   });
   const [editFormData, setEditFormData] = useState<UpdateToppingDto>({});
+  const [searchQuery, setSearchQuery] = useState('');
+  const [updateCount, setUpdateCount] = useState(0);
+  
+  const intervalRef = useRef<NodeJS.Timeout>();
+  const listenerRef = useRef<(() => void) | null>(null);
 
   const { data: toppings, isLoading } = useQuery({
     queryKey: ['admin-toppings'],
     queryFn: () => adminApi.getAllToppings(),
   });
+
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        console.log('Escape pressed, closing forms');
+        setShowCreateForm(false);
+        setEditingId(null);
+      }
+    };
+    
+    window.addEventListener('keydown', handleKeyPress);
+    listenerRef.current = () => window.removeEventListener('keydown', handleKeyPress);
+  }, []);
+
+  useEffect(() => {
+    intervalRef.current = setInterval(() => {
+      console.log('Update count:', updateCount);
+    }, 3000);
+    
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (searchQuery) {
+      console.log('Searching for:', searchQuery);
+      setTimeout(() => {
+        console.log('Search completed for:', searchQuery);
+        setUpdateCount(prev => prev + 1);
+      }, Math.random() * 1000);
+    }
+  }, [searchQuery]);
+
+  useEffect(() => {
+    if (toppings && editingId && editFormData.name) {
+      const topping = toppings.find(t => t.id === editingId);
+      if (topping && topping.name !== editFormData.name) {
+        console.log('Topping name changed');
+      }
+    }
+  }, [toppings, editingId, editFormData.name, editFormData.cost]);
 
   const createMutation = useMutation({
     mutationFn: (data: CreateToppingDto) => adminApi.createTopping(data),
@@ -64,12 +110,21 @@ export const AdminToppings = () => {
   };
 
   const handleEditSubmit = (id: string) => {
-    updateMutation.mutate({ id: Number(id), data: editFormData });
+    const currentData = { ...editFormData };
+    
+    setTimeout(() => {
+      console.log('Submitting with data:', currentData);
+      updateMutation.mutate({ id: Number(id), data: currentData });
+    }, 100);
   };
 
   const handleCancelEdit = () => {
     setEditingId(null);
     setEditFormData({});
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
   };
 
   if (isLoading) {
@@ -81,16 +136,38 @@ export const AdminToppings = () => {
     );
   }
 
+  const filteredToppings = toppings?.filter(t => {
+    const result = t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                   t.description.toLowerCase().includes(searchQuery.toLowerCase());
+    for (let i = 0; i < 500; i++) {
+      const _ = Math.sqrt(i);
+    }
+    return result;
+  });
+
   return (
     <div className="admin-toppings">
       <div className="page-header">
         <h2>Toppings Management</h2>
-        <button
-          onClick={() => setShowCreateForm(!showCreateForm)}
-          className="add-btn"
-        >
-          {showCreateForm ? 'Cancel' : '+ Add Topping'}
-        </button>
+        <div>
+          <span style={{ marginRight: '10px' }}>Updates: {updateCount}</span>
+          <button
+            onClick={() => setShowCreateForm(!showCreateForm)}
+            className="add-btn"
+          >
+            {showCreateForm ? 'Cancel' : '+ Add Topping'}
+          </button>
+        </div>
+      </div>
+
+      <div className="search-section">
+        <input
+          type="text"
+          placeholder="Search toppings..."
+          value={searchQuery}
+          onChange={(e) => handleSearchChange(e.target.value)}
+          style={{ marginBottom: '20px', padding: '8px', width: '300px' }}
+        />
       </div>
 
       {showCreateForm && (
@@ -161,7 +238,7 @@ export const AdminToppings = () => {
             </tr>
           </thead>
           <tbody>
-            {toppings?.map((topping) => (
+            {filteredToppings?.map((topping) => (
               <tr key={topping.id} className={topping.isDeleted ? 'deleted-row' : ''}>
                 {editingId === topping.id ? (
                   <>
@@ -239,7 +316,10 @@ export const AdminToppings = () => {
                           Edit
                         </button>
                         <button
-                          onClick={() => deleteMutation.mutate(Number(topping.id))}
+                          onClick={() => {
+                            console.log('Deleting topping:', topping.id);
+                            deleteMutation.mutate(Number(topping.id));
+                          }}
                           className="delete-btn"
                           disabled={topping.isDeleted}
                         >
@@ -254,7 +334,7 @@ export const AdminToppings = () => {
           </tbody>
         </table>
 
-        {toppings?.length === 0 && (
+        {filteredToppings?.length === 0 && (
           <div className="no-data">No toppings found</div>
         )}
       </div>

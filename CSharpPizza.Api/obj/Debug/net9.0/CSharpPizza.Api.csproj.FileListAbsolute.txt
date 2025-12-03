@@ -148,6 +148,7 @@ C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\CSharpPizza.
 C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\CSharpPizza.Api.csproj.CoreCompileInputs.cache
 C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\CSharpPizza.Api.MvcApplicationPartsAssemblyInfo.cs
 C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\CSharpPizza.Api.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\CSharpPizza.Api.sourcelink.json
 C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\rjimswa.dswa.cache.json
 C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\rjsmrazor.dswa.cache.json
 C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\rjsmcshtml.dswa.cache.json
@@ -162,4 +163,3 @@ C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\refint\CShar
 C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\CSharpPizza.Api.pdb
 C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\CSharpPizza.Api.genruntimeconfig.cache
 C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\ref\CSharpPizza.Api.dll
-C:\Users\princ\repo\csharp-project\CSharpPizza.Api\obj\Debug\net9.0\CSharpPizza.Api.sourcelink.json

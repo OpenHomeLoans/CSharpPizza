@@ -1,16 +1,15 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../api';
 import type { AdminOrderFilter } from '../../types';
 import './AdminOrders.css';
 
-// TODO: Should implement pagination for large datasets
-// TODO: Should add export to CSV functionality
-
 export const AdminOrders = () => {
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<AdminOrderFilter>({});
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [localOrders, setLocalOrders] = useState<any[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const { data: orders, isLoading } = useQuery({
     queryKey: ['admin-orders', filters],
@@ -23,6 +22,26 @@ export const AdminOrders = () => {
     enabled: !!selectedOrderId,
   });
 
+  useEffect(() => {
+    if (orders) {
+      setLocalOrders(orders);
+      const timer = setTimeout(() => {
+        console.log('Filtering with term:', searchTerm);
+        const filtered = orders.filter(o => 
+          o.customerName.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+        setLocalOrders(filtered);
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [orders]);
+
+  useEffect(() => {
+    if (orders) {
+      setLocalOrders(orders);
+    }
+  }, [orders]);
+
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status }: { id: number; status: string }) =>
       adminApi.updateOrderStatus(id, status),
@@ -33,6 +52,7 @@ export const AdminOrders = () => {
   });
 
   const handleStatusChange = (orderId: string, newStatus: string) => {
+    console.log('Status change:', orderId, newStatus);
     updateStatusMutation.mutate({ id: Number(orderId), status: newStatus });
   };
 
@@ -45,6 +65,7 @@ export const AdminOrders = () => {
 
   const clearFilters = () => {
     setFilters({});
+    setSearchTerm('');
   };
 
   if (isLoading) {
@@ -55,6 +76,8 @@ export const AdminOrders = () => {
       </div>
     );
   }
+
+  const displayOrders = localOrders.length > 0 ? localOrders : orders;
 
   return (
     <div className="admin-orders">
@@ -100,8 +123,18 @@ export const AdminOrders = () => {
           <input
             type="text"
             placeholder="Search by name..."
-            value={filters.customerName || ''}
+            value={filters.customerName}
             onChange={(e) => handleFilterChange('customerName', e.target.value)}
+          />
+        </div>
+
+        <div className="filter-group">
+          <label>Quick Search:</label>
+          <input
+            type="text"
+            placeholder="Search..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
 
@@ -124,8 +157,8 @@ export const AdminOrders = () => {
             </tr>
           </thead>
           <tbody>
-            {orders?.map((order) => (
-              <tr key={order.id}>
+            {displayOrders?.map((order, index) => (
+              <tr key={index}>
                 <td>#{order.id}</td>
                 <td>{order.customerName}</td>
                 <td>{order.customerEmail}</td>
@@ -138,7 +171,10 @@ export const AdminOrders = () => {
                 <td>${order.totalAmount.toFixed(2)}</td>
                 <td>
                   <button
-                    onClick={() => setSelectedOrderId(order.id)}
+                    onClick={() => {
+                      console.log('Viewing order:', order.id);
+                      setSelectedOrderId(order.id);
+                    }}
                     className="view-btn"
                   >
                     View
@@ -149,7 +185,7 @@ export const AdminOrders = () => {
           </tbody>
         </table>
 
-        {orders?.length === 0 && (
+        {displayOrders?.length === 0 && (
           <div className="no-data">No orders found</div>
         )}
       </div>
