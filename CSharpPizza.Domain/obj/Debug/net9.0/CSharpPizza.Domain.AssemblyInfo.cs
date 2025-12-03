@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("CSharpPizza.Domain")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+aacba4cc90a48cc425765b19fcf6068933c39438")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+85aa55d3d8f8019cc63748c0bc95cf1edfe236a8")]
 [assembly: System.Reflection.AssemblyProductAttribute("CSharpPizza.Domain")]
 [assembly: System.Reflection.AssemblyTitleAttribute("CSharpPizza.Domain")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
