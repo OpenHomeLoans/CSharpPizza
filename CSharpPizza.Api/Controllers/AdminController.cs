@@ -67,7 +67,7 @@ public class AdminController : ControllerBase
 
         _ = _loggingService.LogInfoAsync($"Admin retrieved orders list with filters", 
             $"Status: {status}, StartDate: {startDate}, EndDate: {endDate}, CustomerName: {customerName}");
-
+        //fetch from db
         var orders = await _orderRepository.GetAllAsync(cancellationToken);
         
         // Apply filters
